@@ -54,6 +54,12 @@ jobs:
         run: |
           npm run build-es6
           node scripts/helper-probe-size.cjs candidate
+      - name: Measure pure selectors
+        run: |
+          node scripts/helper-probe-pure.cjs
+          node scripts/helper-probe-size.cjs pure
+          cd "$RUNNER_TEMP/consumer"
+          bun run size | tee "$GITHUB_WORKSPACE/helper-probe-size.txt"
       - name: Upload evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -61,6 +67,7 @@ jobs:
           name: helper-probe
           path: |
             helper-probe-*.json
+            helper-probe-size.txt
             package-lock.json
             package.json
             .babelrc.js
