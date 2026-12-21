@@ -22,7 +22,7 @@ jobs:
       - run: npm run build
       - run: npm run check-types
       - run: npm run lint
-      - run: npm run check-eslint-suppressions
+      - run: npm run check-eslint-suppressions -- 249d96ab842b3e0b0cce943f1c55c618fe82134c
       - name: Check formatting and unchanged files
         run: |
           node <<'JS'
