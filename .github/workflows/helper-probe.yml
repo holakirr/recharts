@@ -1,0 +1,66 @@
+name: Helper optimization probe
+on:
+  push:
+    branches: [codex/helpers-probe]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24.24.0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: 1.5.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: holakirr/snow-ui
+          ref: e8760442cea6a0bdb852540be8df20d6420aef23
+          path: consumer
+          persist-credentials: false
+      - name: Prepare consumer
+        run: |
+          mv consumer "$RUNNER_TEMP/consumer"
+          cd "$RUNNER_TEMP/consumer"
+          bun install --frozen-lockfile
+          bun run build
+      - name: Install baseline dependencies
+        run: npm ci
+      - name: Build and measure baseline
+        run: |
+          node scripts/helper-probe-size.cjs published
+          npm run build-es6
+          node scripts/helper-probe-size.cjs base
+      - name: Apply helper optimization
+        run: |
+          node <<'JS'
+          const fs = require('node:fs');
+          const pkg = JSON.parse(fs.readFileSync('package.json'));
+          pkg.dependencies['@babel/runtime'] = pkg.devDependencies['@babel/runtime'];
+          delete pkg.devDependencies['@babel/runtime'];
+          pkg.devDependencies['@babel/plugin-transform-runtime'] = '^7.29.7';
+          fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
+          let config = fs.readFileSync('.babelrc.js', 'utf8');
+          config = config.replace("const plugins = ['babel-plugin-dev-expression'];", "const plugins = ['babel-plugin-dev-expression', ['@babel/plugin-transform-runtime', { version: '^7.26.10' }]];");
+          fs.writeFileSync('.babelrc.js', config);
+          JS
+          npm install --package-lock-only --ignore-scripts
+          npm ci
+      - name: Build and measure candidate
+        run: |
+          npm run build-es6
+          node scripts/helper-probe-size.cjs candidate
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: helper-probe
+          path: |
+            helper-probe-*.json
+            package-lock.json
+            package.json
+            .babelrc.js
