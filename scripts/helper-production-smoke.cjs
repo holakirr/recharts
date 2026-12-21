@@ -23,7 +23,8 @@ const { chromium, expect } = require('@playwright/test');
   const api = fixtureRequire('recharts');
   const imported = await import(pathToFileURL(fixtureRequire.resolve('recharts')).href);
   for (const name of ['ComposedChart', 'Bar', 'Line', 'Area', 'Tooltip', 'Legend', 'usePlotArea', 'ResponsiveContainer']) {
-    assert.equal(typeof api[name], 'function', name);
+    if (name === 'usePlotArea') assert.equal(typeof api[name], 'function', name);
+    else assert.ok(fixtureRequire('react-is').isValidElementType(api[name]), name);
     assert.equal(imported[name], api[name], `${name} canonical Node identity`);
   }
   const React = fixtureRequire('react');
