@@ -1,0 +1,31 @@
+name: Helper validation
+on:
+  push:
+    branches: [codex/helpers-validation]
+permissions:
+  contents: read
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 6380924376fc631b1c4f5ca22e0b0e4c8091e6c5
+          fetch-depth: 3
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24.24.0
+      - run: npm ci
+      - name: Format changed source files
+        run: |
+          node <<'JS'
+          const {execFileSync} = require('node:child_process');
+          const names = execFileSync('git', ['diff', '--name-only', '249d96ab842b3e0b0cce943f1c55c618fe82134c', 'HEAD'], {encoding:'utf8'}).trim().split('\n');
+          execFileSync('node_modules/.bin/prettier', ['--write', ...names], {stdio:'inherit'});
+          JS
+          git diff --binary > format.patch
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: candidate-format
+          path: format.patch
