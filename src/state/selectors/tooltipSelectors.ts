@@ -458,7 +458,7 @@ export const selectTooltipAxisTicks: (state: RechartsRootState) => ReadonlyArray
     combineTicksOfTooltipAxis,
   );
 
-const selectTooltipEventType: (state: RechartsRootState) => TooltipEventType | undefined =
+export const selectTooltipEventType: (state: RechartsRootState) => TooltipEventType | undefined =
   /* @__PURE__ */ createSelector(
     [selectDefaultTooltipEventType, selectValidateTooltipEventTypes, selectTooltipSettings],
     (defaultTooltipEventType, validateTooltipEventType, settings: TooltipSettingsState) =>
